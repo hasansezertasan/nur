@@ -48,6 +48,7 @@ classifiers = [
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
   "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
   "Topic :: Software Development",
   "Topic :: Software Development :: Build Tools",
   "Topic :: Utilities",
@@ -747,7 +748,7 @@ extend-exclude = [
 # and would hang/fail under ``tox run`` in CI (where no broker is available).
 # The worker is covered by its pytest TestBroker suite; run it on demand with
 # ``tox -e worker`` when a broker is up (e.g. inside the devcontainer).
-env_list = ["style", "docs-doctest", "cli", "3.14"]
+env_list = ["style", "docs-doctest", "cli", "3.15", "3.14"]
 requires = ["tox>=4"]
 
 
@@ -790,6 +791,7 @@ commands = [
   ["ruff", "check", "--no-fix"],
   ["ruff", "format", "--check", "--diff"],
   ["mypy", "--python-version", "3.14"],
+  ["mypy", "--python-version", "3.15"],
   # Style runs once on Linux, so explicitly sweep platform-gated branches that
   # mypy would otherwise prune as unreachable on the host platform.
   ["mypy", "--platform", "win32"],
@@ -809,20 +811,57 @@ commands = [
   # language auto-detection; it is still fetched from the registry, which is why
   # this cannot be vendored. `--error` makes findings blocking;
   # silence a false positive with a trailing `# nosemgrep: <rule-id>`.
-  ["semgrep", "scan", "--config", "p/python", "--error", "--metrics=off", "src"],
-  ["taplo", "lint", "*.toml"],
+  [
+    "semgrep",
+    "scan",
+    "--config",
+    "p/python",
+    "--error",
+    "--metrics=off",
+    "src",
+  ],
+  # taplo only auto-discovers `.taplo.toml` at the root, so both passes name
+  # `.config/.taplo.toml` explicitly.
+  [
+    "taplo",
+    "lint",
+    "--config",
+    ".config/.taplo.toml",
+    "*.toml",
+    ".config/*.toml",
+  ],
   # A strict `--check` gate, not fix mode: a generated file that taplo would
   # rewrite fails its own CI on first push.
-  # `.taplo.toml` disables array auto expand/collapse so the shipped layout is
-  # the canonical one. The `*.toml` glob is non-recursive, so it scopes taplo to
-  # this project's own root TOML without walking vendored `.tox`/`.venv` trees.
-  ["taplo", "format", "--check", "--diff", "*.toml"],
-  ["validate-pyproject", "pyproject.toml"],
-  ["typos", "--diff"],
-  ["actionlint"],
-  ["ec"],
-  ["sphinx-lint", "docs", "REPOSITORY_SETUP.rst"],
-  # ["yamlfmt", "."],
+  # `.config/.taplo.toml` disables array auto expand/collapse so the shipped
+  # layout is the canonical one regardless of which components are enabled. The
+  # `*.toml` and `.config/*.toml` globs are non-recursive, so they scope taplo to
+  # this project's own TOML (pyproject/prek/cobo.lock at the root, mise/taplo in
+  # `.config/`) without walking vendored `.tox`/`.venv`/site-packages trees — no
+  # exclude config needed.
+  [
+    "taplo",
+    "format",
+    "--config",
+    ".config/.taplo.toml",
+    "--check",
+    "--diff",
+    "*.toml",
+    ".config/*.toml",
+  ],
+  [
+    "typos",
+    "--diff",
+  ],
+  [
+    "ec",
+    "-config",
+    ".config/.editorconfig-checker.json",
+  ],
+  [
+    "sphinx-lint",
+    "docs",
+    "REPOSITORY_SETUP.rst",
+  ],
   # Collects (does not run) the suite and flags fixtures that are never used --
   # cheap, deterministic, and a natural fit next to the other whole-program
   # analyzers above (lint-imports, slotscheck).

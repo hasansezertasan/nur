@@ -241,8 +241,10 @@ def _collect_reads(node: ast.AST, reads: set[str], *, local: frozenset[str]) -> 
             inner |= _stores(generator.target)
             for condition in generator.ifs:
                 _collect_reads(condition, reads, local=inner)
+        # Python 3.15 (PEP 798) parses `{**d for d in ds}` as a DictComp whose
+        # `value` is None; filter(None, ...) drops it (AST nodes are truthy).
         parts = [node.key, node.value] if isinstance(node, ast.DictComp) else [node.elt]
-        for part in parts:
+        for part in filter(None, parts):
             _collect_reads(part, reads, local=inner)
         return
     if (
