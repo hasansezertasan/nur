@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.1](https://github.com/hasansezertasan/nur/compare/v0.10.0...v0.10.1) (2026-12-22)
+
+
+### 🧪 Tests
+
+* cover the Python 3.15 dict unpacking comprehension in nox reads ([#340](https://github.com/hasansezertasan/nur/issues/340)) ([825df76](https://github.com/hasansezertasan/nur/commit/825df76282ae0cc7af29120c105ce16025e92544))
+
 ## [0.10.0](https://github.com/hasansezertasan/nur/compare/v0.9.0...v0.10.0) (2026-10-15)
 
 
