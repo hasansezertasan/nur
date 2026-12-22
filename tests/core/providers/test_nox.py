@@ -1,3 +1,4 @@
+import sys
 import warnings
 from typing import TYPE_CHECKING
 
@@ -412,6 +413,17 @@ def test_comprehension_first_iterable_reads_the_enclosing_scope() -> None:
     assert _names(nested + SESSION) == ["s"]
     later_target = "import nox\nitems = [x for x in [1] for y in y]\n"
     assert _names(later_target + SESSION) == []
+
+
+@pytest.mark.skipif(
+    sys.version_info < (3, 15), reason="dict unpacking comprehensions are PEP 798"
+)
+def test_dict_unpacking_comprehension_reads_its_element() -> None:
+    # The DictComp has no `value` here; walking it must not crash.
+    ok = "import nox\nds = [{}]\nmerged = {**d for d in ds}\n"
+    assert _names(ok + SESSION) == ["s"]
+    missing = "import nox\nmerged = {**missing for d in [{}]}\n"
+    assert _names(missing + SESSION) == []
 
 
 def test_session_keywords_must_be_accepted() -> None:
